@@ -9,7 +9,7 @@ from statistics import mean
 from common import LIMIT, MODEL, REVISION, SEED, read_rows, sha, training_pool
 from paired import from_dev
 from prepare import verified
-from score import extract_answer, is_correct, same_number, score
+from score import extract_answer, is_correct, mcnemar_p, same_number, score
 
 E = Path("evidence")
 MODELS = ("base", "dpo", "grpo", "dpo_beta05")
@@ -83,9 +83,46 @@ def budget():
                   mean(float(x["rewards/accuracies"]) for x in rows[-25:]))
     print("Средняя награда", mean(float(r["reward"]) for r in log),
           "групп с нулевой дисперсией", int(2*sum(float(r["frac_reward_zero_std"]) for r in log)))
+    flat = {r["step"] for r in log if float(r["frac_reward_zero_std"]) == 1}
+    zero = {r["step"] for r in log if float(r["grad_norm"]) == 0}
+    check(flat == zero, "GRPO · шаги без разброса наград и с нулевым градиентом")
+    print(f"GRPO · нулевая норма градиента на {len(zero)}/{len(log)} шагах ({len(zero)/len(log):.1%})")
     ex = load(E / "reward_example.json")
     target = next(x["answer"] for x in verified("train") if x["id"] == ex["id"])
     print(ex["id"], ex["chosen"].splitlines()[-1], "зачтено метрикой", is_correct(ex["chosen"], target))
+
+
+def review_dev(dev, correct):
+    """Проверяем отбор и подсчёт пометок. Содержание рассуждений оценено отдельно."""
+    many = {q["id"] for q in dev if q["solution"].count("<<") >= 4}
+    refs = {q["id"]: q["answer"] for q in dev}
+    for name, ids in [("0–3", set(refs) - many), ("4 и более", many)]:
+        dpo, grpo = (ids & correct[m] for m in ("dpo", "grpo"))
+        left, right = len(dpo - grpo), len(grpo - dpo)
+        print(f"Вычислений {name} · задач {len(ids)}, DPO {len(dpo)}, GRPO {len(grpo)}, "
+              f"только DPO/GRPO {left}/{right}, p={mcnemar_p(left, right):.4f}")
+
+    reviews = table(E / "dev_reasoning.csv")
+    indexed = {(r["id"], r["model"]): r for r in reviews}
+    check(len(indexed) == len(reviews), "повтор в разборе dev")
+    # Берём зачтённый ответ, если база или второй адаптер ошиблись.
+    expected = set()
+    for model, other in [("dpo", "grpo"), ("grpo", "dpo")]:
+        expected.update((i, model) for i in correct[model] - (correct["base"] & correct[other]))
+    check(set(indexed) == expected, "состав выборки разбора dev")
+    print(f"Разбор dev · {len(reviews)} ответов на {len({i for i, _ in indexed})} задачах")
+    for (i, model), row in indexed.items():
+        other = "grpo" if model == "dpo" else "dpo"
+        check(same_number(row["answer"], refs[i]) and
+              row["base_correct"] == str(int(i in correct["base"])) and
+              row["other_adapter_correct"] == str(int(i in correct[other])), i + " · зачёт")
+        check(row["verdict"] in {"ошибка", "замечание", "без замечаний"} and
+              bool(row["comment"].strip()) == (row["verdict"] != "без замечаний"), i + " · разбор")
+    for model in ("dpo", "grpo"):
+        wins = correct[model] - correct["base"]
+        mistakes = sorted(i for i in wins if indexed[i, model]["verdict"] == "ошибка")
+        print(f"{model} · ошибки в рассуждении среди выигрышей над базой "
+              f"{len(mistakes)}/{len(wins)}", *mistakes)
 
 
 def main():
@@ -96,10 +133,12 @@ def main():
     check([r["id"] for r in initial] == [r["id"] for r in dev], "v2 dev")
     experiments = table("experiments.csv")
     check([x["name"] for x in experiments] == list(MODELS), "модели")
+    correct = {}
     for exp in experiments:
         m = exp["name"]
         rs, meta = predictions(f"dev_answers_{m}", m, dev, sha("data/dev.jsonl"))
         result = score(rs, dev)
+        correct[m] = {i for i, ok in result["correct"].items() if ok}
         n = sum(result["correct"].values())
         length = mean(x["tokens"] for x in meta["lengths"])
         check(n == metrics["dev"][m]["correct"] and round(result["accuracy"],6) ==
@@ -112,6 +151,13 @@ def main():
         a = sum(same_number(r[m], q["answer"]) for r,x,q in pairs)
         b = sum(result["correct"][q["id"]] for r,x,q in pairs)
         print(f"  Верно v2 → v3 {old} → {n}. Среди {len(pairs)} с числом в обоих прогонах {a} → {b}.")
+        if m == "dpo":
+            before = {q["id"] for r, q in zip(initial, dev) if same_number(r[m], q["answer"])}
+            lost = before - correct[m]
+            numeric_lost = sum(r["id"] in lost and r["answer"] is not None for r in rs)
+            print(f"  DPO · потеряно {len(lost)}, из них с числом {numeric_lost}, "
+                  f"новых верных {len(correct[m] - before)}")
+    review_dev(dev, correct)
     contrasts = from_dev(".")
     for name, row in contrasts.items():
         check(row == metrics["paired"][name], name)
