@@ -1,0 +1,14 @@
+{
+  "dpo": {
+    "weights_sha256": "09a2097a7107a1a3aa2fae0b6c46bad377cc89f9ce62f263c51e2da973ad8fcc",
+    "lora_layers": 186
+  },
+  "grpo": {
+    "weights_sha256": "33327670827a656c538de29f570875c15a62658b9fd1f0e815cc87a6d443f149",
+    "lora_layers": 186
+  },
+  "dpo_beta05": {
+    "weights_sha256": "27e35b6fd623cdce6b0efe491ed0ae7a1851a5a23fe57b085e8d0328022d3533",
+    "lora_layers": 186
+  }
+}

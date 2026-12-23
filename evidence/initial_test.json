@@ -1,0 +1,20 @@
+{
+  "base": {
+    "test_sha256": "79c2a9534ae269b4f91a9f22a4f3ec0e89bdeea71fa5dbe653199f4706ea3ac1",
+    "n": 1319,
+    "formatted": 1218,
+    "repeated_markers": 0
+  },
+  "dpo": {
+    "test_sha256": "f35ddcf3ec0248d766db99d2b83e9766e7a51c0873efd41b822aec257ee26817",
+    "n": 1319,
+    "formatted": 1122,
+    "repeated_markers": 307
+  },
+  "grpo": {
+    "test_sha256": "1d3f60c6e67b878039f8c6d2d250076eb81793c7d8effca5e7ec2f29fe7b7eeb",
+    "n": 1319,
+    "formatted": 1158,
+    "repeated_markers": 0
+  }
+}

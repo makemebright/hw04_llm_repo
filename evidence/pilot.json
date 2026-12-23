@@ -1,0 +1,53 @@
+{
+  "labels": {
+    "base": {
+      "correct": 35,
+      "format_count": 61,
+      "mean_tokens": 72.578125
+    },
+    "dpo": {
+      "correct": 40,
+      "format_count": 62,
+      "mean_tokens": 74.796875
+    },
+    "grpo": {
+      "correct": 32,
+      "format_count": 62,
+      "mean_tokens": 70.78125
+    }
+  },
+  "brief": {
+    "base": {
+      "correct": 21,
+      "format_count": 64,
+      "mean_tokens": 64.484375
+    },
+    "dpo": {
+      "correct": 33,
+      "format_count": 64,
+      "mean_tokens": 68.859375
+    },
+    "grpo": {
+      "correct": 31,
+      "format_count": 62,
+      "mean_tokens": 73.703125
+    }
+  },
+  "equations": {
+    "base": {
+      "correct": 15,
+      "format_count": 63,
+      "mean_tokens": 51.78125
+    },
+    "dpo": {
+      "correct": 40,
+      "format_count": 56,
+      "mean_tokens": 155.765625
+    },
+    "grpo": {
+      "correct": 39,
+      "format_count": 59,
+      "mean_tokens": 133.53125
+    }
+  }
+}

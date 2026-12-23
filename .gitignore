@@ -1,0 +1,12 @@
+/data/
+/runs/
+/checks/
+/smoke/
+/pilot/
+/generated/
+/.venv/
+__pycache__/
+*.safetensors
+*.zip
+*.progress.json
+.ipynb_checkpoints/

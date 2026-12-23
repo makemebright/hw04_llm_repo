@@ -1,0 +1,8 @@
+{
+  "method": "grpo",
+  "lr": 1e-05,
+  "generations": 2000,
+  "seconds": 6336.508788922,
+  "peak_mb": 4162.17626953125,
+  "steps": 250
+}

@@ -1,0 +1,10 @@
+{
+  "method": "dpo",
+  "beta": 0.1,
+  "lr": 1e-05,
+  "pairs": 281,
+  "generations": 2000,
+  "seconds": 1497.961828846,
+  "peak_mb": 4098.67724609375,
+  "steps": 213
+}
